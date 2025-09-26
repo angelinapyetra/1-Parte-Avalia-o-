@@ -2,33 +2,44 @@ import { useEffect, useState } from "react";
 import CharacterCard from "./CharacterCard";
 
 export default function CharacterList() {
-  const [characters, setCharacters] = useState([]);
+  const [character, setCharacter] = useState(null);
+  const [currentId, setCurrentId] = useState(1); // começa no personagem 1
+
+  async function fetchCharacter(id) {
+    const res = await fetch(`https://rickandmortyapi.com/api/character/${id}`);
+    const data = await res.json();
+
+    const lastEpisodeUrl = data.episode[data.episode.length - 1];
+    const epRes = await fetch(lastEpisodeUrl);
+    const epData = await epRes.json();
+
+    setCharacter({ ...data, lastEpisodeName: epData.name });
+  }
 
   useEffect(() => {
-    async function fetchData() {
-      const res = await fetch("https://rickandmortyapi.com/api/character");
-      const data = await res.json();
+    fetchCharacter(currentId);
+  }, [currentId]);
 
-      // buscar também o nome do último episódio
-      const charactersWithEpisodes = await Promise.all(
-        data.results.map(async (char) => {
-          const lastEpisodeUrl = char.episode[char.episode.length - 1];
-          const epRes = await fetch(lastEpisodeUrl);
-          const epData = await epRes.json();
-          return { ...char, lastEpisodeName: epData.name };
-        })
-      );
-
-      setCharacters(charactersWithEpisodes);
-    }
-    fetchData();
-  }, []);
+  function handleNextCharacter() {
+    const randomId = Math.floor(Math.random() * 826) + 1; 
+    setCurrentId(randomId);
+  }
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", justifyContent: "center", padding: "20px" }}>
-      {characters.map((c) => (
-        <CharacterCard key={c.id} character={c} />
-      ))}
+    <div style={{ textAlign: "center", padding: "20px" }}>
+      {character ? <CharacterCard character={character} /> : <p>Loading...</p>}
+      <button
+        onClick={handleNextCharacter}
+        style={{
+          marginTop: "20px",
+          padding: "10px 20px",
+          fontSize: "16px",
+          borderRadius: "8px",
+          cursor: "pointer",
+        }}
+      >
+        Trocar de personagem
+      </button>
     </div>
   );
 }
